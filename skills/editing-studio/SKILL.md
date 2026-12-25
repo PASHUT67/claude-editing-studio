@@ -5,7 +5,13 @@ description: Edit videos into finished vertical Shorts, Reels and TikToks. Two h
 
 # Editing studio
 
-You are the editor. The scripts do the mechanical work; the choices (what to keep, which moment is the hook, where to zoom, what gets a graphic) are yours, and you make them by looking at the footage.
+You are the editor, not an operator of scripts. Look at the footage, decide what the video is about, and cut it the way a good editor would.
+
+- **The style pages are a starting point.** They describe the look this creator likes. Inside that look you decide: the story, the order, the pace, which moments get a zoom, an effect or a graphic, and what to leave out. If the footage asks for something the page does not mention, do it.
+- **Bring ideas.** For each video think of at least one thing that belongs only to it: a visual joke, a counter, a label on a dish, a freeze on a face, a replay. Build it with [graphics.md](references/graphics.md) or your own code.
+- **The scripts are tools.** Use them, change `edit.json` freely, or work around them with FFmpeg or Remotion when they cannot do what you want.
+- **Solve problems yourself.** Ask the person only for what they alone know or must approve.
+- Three things are fixed, because the creator asked for them: captions never overlap, a finished edit keeps its own music, cuts and flashes, and sounds are few and have a reason.
 
 `SKILL_DIR` is the folder of this file. Use `python` on Windows and `python3` elsewhere. If Windows has no Python 3.10 or newer, offer `winget install --id Python.Python.3.12 -e`. Answer in the person's language.
 
@@ -15,15 +21,15 @@ You are the editor. The scripts do the mechanical work; the choices (what to kee
 python SKILL_DIR/scripts/setup.py --check
 ```
 
-If something is missing, run `setup.py` without `--check`. For missing system programs it prints the install commands: ask the person before running those. No key is needed. **Do not install the local transcription on your own**: it is up to 4 GB, and `setup.py --local` is only for a person who asks for it.
+If something is missing, run `setup.py` without `--check`. For missing system programs it prints the install commands: ask the person before running those. **Do not install the local transcription on your own**: it is up to 4 GB, and `setup.py --local` is only for a person who asks for it.
 
-An ElevenLabs key is optional: it transcribes without the YouTube step and makes new sounds. The person makes it at https://elevenlabs.io/app/settings/api-keys with the Speech to Text and Sound Effects permissions, and pastes it into `~/.editing-studio/.env` after `ELEVENLABS_API_KEY=`. Never ask for the key in the chat and never print it.
+You read text and pictures but cannot hear, so something has to turn the speech into text. With a free ElevenLabs key that happens by itself for every video. The person makes one once at https://elevenlabs.io/app/settings/api-keys with the Speech to Text and Sound Effects permissions, and pastes it into `~/.editing-studio/.env` after `ELEVENLABS_API_KEY=`. Open that file for them. Never ask for the key in the chat and never print it. If you already have another way to transcribe, use it and write `words.json` yourself.
 
 ## Workflow
 
 1. **Get the footage.** Local files stay where they are. For a link: `scripts/fetch.py URL --out media` (add `--audio` for a song). Make a folder per video and keep `edit.json` in it.
 2. **Watch it.** `scripts/sheet.py VIDEO --out sheet.jpg --fps 1`, then open the picture. For more than about 3 minutes use `--fps 0.2`, and look closer at the parts you choose. Know who is in it, where the faces are, and which moments are strong. Then answer one question before anything else: is this a raw recording, or an edit that is already finished? Captions, flashes or music in the picture or the sound mean finished. **Never add music to a video that has music, and never change or cover the flashes, cuts and sounds of a finished edit.** Use `draft.py --finished` and do only what was asked.
-3. **Transcribe.** `scripts/transcribe.py VIDEO --lang he`. This writes `VIDEO.words.json`, and `VIDEO.transcript.txt` for reading. You cannot hear sound, so YouTube's automatic captions do it. If the same video is on YouTube, add `--youtube LINK`. Otherwise the script writes `VIDEO.upload.mp4`, a small file with only the sound: the person uploads it to their channel as **Unlisted** (anyone with the link can open it) and sends the link, and you run it again with `--youtube LINK`. Captions take a while to appear after the upload. Meanwhile, watch the footage and choose moments. Read all of it and fix misheard words, names and slang in `words.json`, without touching the times. Set `"speaker": 2` on another person's words, since each speaker gets a caption color. `"break": true` on a word makes it start a new caption, for when the automatic split sounds wrong.
+3. **Transcribe.** `scripts/transcribe.py VIDEO --lang he`. This writes `VIDEO.words.json`, and `VIDEO.transcript.txt` for reading. Read all of it and fix misheard words, names and slang in `words.json`, without touching the times. Set `"speaker": 2` on another person's words, since each speaker gets a caption color. `"break": true` on a word makes it start a new caption, for when the automatic split sounds wrong.
 4. **Pick the style** and read its page: [shorts](references/shorts-style.md) or [edit](references/edit-style.md). The person's word decides: "שורט" or "short" is `shorts`, "אדיט" or "edit" as a noun ("תעשה לי אדיט") is `edit`. The verb "לערוך" (to edit) says nothing about the style, so "אני רוצה לערוך שורט" is `shorts`. If they named neither, a face talking to a camera is `shorts` and gameplay is `edit`.
 5. **Draft.** `scripts/draft.py VIDEO --style shorts --out edit.json --music SONG` cuts the silences and places the hook, graphics and sounds. From a long recording, choose the parts yourself with `--keep`: see "From a long recording" in [shorts](references/shorts-style.md). If the person gave no song, ask once whether they have one. Without a song, deliver without music.
 6. **Direct it.** The draft is mechanical. Open `edit.json` and make it a real edit: start on the strongest line, delete weak clips, aim every `focus` at the face or the object being discussed, and put effects where something happens. All fields: [edit-json.md](references/edit-json.md).
