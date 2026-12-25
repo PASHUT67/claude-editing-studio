@@ -1,0 +1,41 @@
+{
+  "name": "shorts",
+  "about": "Light talking-head Short: jump cuts, slow push-ins, a black and white hook, small clean captions, music underneath.",
+  "fps": 60,
+  "loudness": -14,
+  "clip": {"grade": "vivid", "zoomEase": "linear", "focus": [0.5, 0.42]},
+  "zooms": [[1.0, 1.08], [1.16, 1.26], [1.0, 1.1], [1.3, 1.36]],
+  "cutGap": 0.35,
+  "maxClip": 2.8,
+  "cutPad": 0.08,
+  "maxLength": 75,
+  "hook": [
+    {"at": 0.45, "length": 0.7, "grade": "bw", "zoom": [2.0, 2.06], "focus": [0.4, 0.62], "flash": 1},
+    {"at": 3.3, "flash": 0.55, "zoom": [1.16, 1.22]},
+    {"at": 5.6, "length": 0.8, "grade": "bw", "zoom": [1.7, 1.78], "rotate": 24, "focus": [0.55, 0.38]},
+    {"at": 6.4, "length": 0.5, "grade": "bw", "zoom": [1.0, 1.0], "effects": ["shrink"]},
+    {"at": 6.9, "length": 0.7, "grade": "bw", "zoom": [2.5, 2.6], "focus": [0.52, 0.3]}
+  ],
+  "captions": {
+    "mode": "plain",
+    "font": "Heebo",
+    "weight": 800,
+    "size": 56,
+    "bigScale": 1.35,
+    "y": 0.73,
+    "maxWords": 3,
+    "maxChars": 18,
+    "maxLines": 1,
+    "bigWords": "^(וו*או+|wow+|מטורף)\\W*$",
+    "colors": ["#ffffff"],
+    "speakers": {"1": "#ffffff", "2": "#e31bc4", "3": "#35c3e8"}
+  },
+  "triggers": [
+    {"match": "(תי?רשמו|הי?רשמו|נרשמים|שי?רשם|subscribe)", "overlay": {"type": "subscribe", "duration": 1.3, "y": 0.665}, "max": 2, "every": 12}
+  ],
+  "sfx": {
+    "flash": [{"name": "whoosh", "offset": -0.25, "volume": 0.5}],
+    "subscribe": [{"name": "click", "offset": 0.585, "volume": 0.6}]
+  },
+  "music": {"volume": 0.32, "duck": 0.45}
+}

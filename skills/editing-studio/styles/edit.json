@@ -1,0 +1,42 @@
+{
+  "name": "edit",
+  "about": "After Effects-like gaming edit: facecam over gameplay, neon word-by-word captions, hard cuts, a warm light leak only where the scene changes, animated like and subscribe graphics, a frozen end card.",
+  "fps": 60,
+  "loudness": -14,
+  "clip": {"grade": "none", "zoomEase": "linear", "focus": [0.5, 0.42]},
+  "zooms": [[1.0, 1.0]],
+  "cutGap": 0.9,
+  "cutPad": 0.15,
+  "endCard": {"duration": 3},
+  "split": {
+    "ratio": 0.432,
+    "barLeft": "#f0677a",
+    "barRight": "#63aef5",
+    "barHeight": 36,
+    "badgeSize": 224
+  },
+  "captions": {
+    "mode": "neon",
+    "font": "Heebo",
+    "weight": 700,
+    "size": 54,
+    "bigScale": 1.2,
+    "y": 0.528,
+    "maxWords": 4,
+    "maxChars": 24,
+    "maxLines": 2,
+    "lineChars": 14,
+    "bigWords": "",
+    "colors": ["#ff14c8", "#12e0d4", "#ffb000", "#f8f400", "#b41eff", "#ff1212"],
+    "secondLineColor": "#ffffff"
+  },
+  "triggers": [
+    {"match": "(תי?רשמו|הי?רשמו|subscribe)", "overlay": {"type": "subscribe", "duration": 1.3, "y": 0.68, "text": "הירשם", "doneText": "נרשמתם!", "doneColor": "#4a4a4a"}, "max": 1, "every": 30},
+    {"match": "(לייק|like)", "overlay": {"type": "hyperframes", "template": "like", "duration": 1.2, "y": 0.68}, "lead": 0.4, "max": 1, "every": 30}
+  ],
+  "topicFlash": "warm",
+  "sfx": {
+    "flash": [{"name": "flash", "hit": true, "offset": -0.11, "volume": 0.8}]
+  },
+  "music": {"volume": 0.2, "under": 15, "duck": 0.8}
+}

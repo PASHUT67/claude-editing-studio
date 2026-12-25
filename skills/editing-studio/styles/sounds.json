@@ -1,0 +1,15 @@
+{
+  "impact": {"seconds": 1.5, "prompt": "One single deep cinematic impact hit, tight punchy transient, sub bass drop, short dark tail, gaming edit transition, one-shot, no music"},
+  "whoosh": {"seconds": 0.8, "prompt": "Fast clean airy transition whoosh, one pass, smooth, modern video edit, one-shot, no music"},
+  "swish": {"seconds": 0.5, "prompt": "Very short light swish, quick camera flick, crisp and airy, one-shot"},
+  "smear": {"seconds": 1.0, "prompt": "Fast heavy whoosh falling into a soft low bass thump, freeze frame transition, one-shot, no music"},
+  "reveal": {"seconds": 1.6, "prompt": "Bright magical reveal hit with a warm bass thump and short sparkle, winning a rare prize in a game, one-shot, no melody"},
+  "boom": {"seconds": 1.6, "prompt": "Heavy muffled body crash with deep bass boom, car hitting a person in an action game, one-shot"},
+  "fail": {"seconds": 1.8, "prompt": "Dark low dramatic hit with sound going muffled, player died in a video game, one-shot, no melody"},
+  "pop": {"seconds": 0.5, "prompt": "Soft short bubble pop, user interface element appearing, clean, one-shot"},
+  "click": {"seconds": 0.5, "prompt": "Single crisp computer mouse click, close and dry, one-shot"},
+  "ding": {"seconds": 0.8, "prompt": "Soft pleasant notification ding, single note, clean, one-shot"},
+  "typing": {"seconds": 1.5, "prompt": "Fast typing on a phone touch keyboard, light quick taps, dry"},
+  "glitch": {"seconds": 0.6, "prompt": "Short digital glitch stutter, clean, video edit effect, one-shot"},
+  "riser": {"seconds": 1.5, "prompt": "Short tension riser that builds up and stops suddenly, video edit, no melody"}
+}
