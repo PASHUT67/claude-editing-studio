@@ -23,7 +23,27 @@ python SKILL_DIR/scripts/setup.py --check
 
 If something is missing, run `setup.py` without `--check`. For missing system programs it prints the install commands: ask the person before running those. **Do not install the local transcription on your own**: it is up to 4 GB, and `setup.py --local` is only for a person who asks for it.
 
-You read text and pictures but cannot hear, so something has to turn the speech into text. With a free ElevenLabs key that happens by itself for every video. The person makes one once at https://elevenlabs.io/app/settings/api-keys with the Speech to Text and Sound Effects permissions, and pastes it into `~/.editing-studio/.env` after `ELEVENLABS_API_KEY=`. Open that file for them. Never ask for the key in the chat and never print it. If you already have another way to transcribe, use it and write `words.json` yourself.
+### The captions need a free key, once
+
+You read text and pictures but cannot hear, so ElevenLabs turns the speech into text. If you really do have another way to transcribe (a connector, a tool already on this computer, a subtitle file), use it, write `words.json` yourself, and skip this.
+
+Otherwise, when `setup.py --check` shows no transcription, do this at the end of the installation, and again before the first video if it is still missing. Do not wait for the person to ask:
+
+1. Run `setup.py` once, so that `~/.editing-studio/.env` exists.
+2. Explain it in the person's language, in plain words. In Hebrew:
+
+   > כדי שאוכל לעשות לך כתוביות אני צריך לדעת מה אומרים בסרטון. אני רואה וקורא, אבל לא שומע, אז ElevenLabs מתמלל בשבילי. זה חינם להתחלה, ועושים את זה פעם אחת:
+   > 1. נכנסים ל-https://elevenlabs.io ופותחים חשבון חינמי.
+   > 2. נכנסים ל-https://elevenlabs.io/app/settings/api-keys ויוצרים מפתח חדש. אם מבקשים הרשאות, מסמנים Speech to Text ו-Sound Effects.
+   > 3. מעתיקים את המפתח. אני פותח לך עכשיו קובץ: מדביקים אותו מיד אחרי ELEVENLABS_API_KEY= ושומרים.
+   > 4. כותבים לי "שמתי". את המפתח עצמו לא שולחים לי בצ'אט, הוא כמו סיסמה.
+   >
+   > מאז אני מתמלל כל סרטון לבד. החשבון החינמי מספיק לכמה שעות בחודש. אם הערוץ מרוויח כסף, כדאי לבדוק באתר שלהם אם צריך מנוי.
+
+3. Open the file for them (Windows: `notepad "$env:USERPROFILE\.editing-studio\.env"`, Mac: `open -t ~/.editing-studio/.env`).
+4. When they say it is done, run `setup.py --check`. It must say `transcription: ElevenLabs`. If not, the file was probably not saved, or the key is not on the same line.
+
+Until the key is there you can still watch the footage, choose the moments and build the edit without captions. Say so, and do not deliver a talking video without captions unless they agree. If they do not want a key, tell them about `setup.py --local` and its size.
 
 ## Workflow
 
