@@ -11,12 +11,14 @@
 
 ## התקנה
 
-צריך את [אפליקציית Claude למחשב](https://claude.com/download) עם Claude Code (הלשונית Code). הסקיל רץ על המחשב שלכם, ולכן הוא לא עובד בצ'אט הרגיל או בטלפון. לא צריך connectors ולא מפתחות API.
+צריך את [אפליקציית Claude למחשב](https://claude.com/download) עם Claude Code (הלשונית Code). הסקיל רץ על המחשב שלכם, ולכן הוא לא עובד בצ'אט הרגיל או בטלפון. לא צריך connectors.
 
 1. פותחים את הלשונית Code ובוחרים תיקייה כלשהי, למשל תיקיית הסרטונים.
 2. גוררים לצ'אט את קובץ ה-ZIP, או מדביקים את הקישור לעמוד הזה, וכותבים: **"תתקין את הסקיל הזה ותבדוק שהכול עובד"**.
 3. מאשרים ל-Claude להתקין את מה שחסר (Node.js, FFmpeg, yt-dlp ו-Python).
 4. פותחים שיחה חדשה.
+
+Claude הוא העורך: הוא צופה בחומר, מחליט מה הסיפור ומה הקצב, ומוסיף רעיונות משלו. הסגנונות הם בסיס, לא רשימת חובה.
 
 ## איך משתמשים
 
@@ -30,7 +32,7 @@
 
 בפעם הראשונה Claude בודק מה חסר במחשב ומתקין אחרי אישור שלכם. 
 
-**התמלול** נעשה בענן ובחינם, עם הכתוביות האוטומטיות של YouTube. Claude מכין קובץ קטן עם הסאונד בלבד, אתם מעלים אותו לערוץ שלכם כ"לא רשום" (Unlisted) ושולחים ל-Claude את הקישור. כשהתמלול מוכן אפשר למחוק את הקובץ מהערוץ. מי שיש לו מפתח של ElevenLabs יכול לתת אותו לסקיל, ואז לא צריך להעלות כלום.
+**התמלול:** Claude קורא ורואה, אבל לא שומע. לכן פעם אחת מחברים לו [מפתח חינמי של ElevenLabs](https://elevenlabs.io/app/settings/api-keys), עם ההרשאות Speech to Text ו-Sound Effects. מדביקים אותו בקובץ ש-Claude פותח, לא בצ'אט. מאז Claude מתמלל כל סרטון לבד, בענן.
 
 ## מה יש בפנים
 
@@ -39,8 +41,7 @@
 | [Remotion](https://www.remotion.dev) | בונה את הסרטון: זומים, כתוביות, אפקטים |
 | [Hyperframes](https://hyperframes.heygen.com) | אנימציות גרפיות שקופות מעל הסרטון |
 | [FFmpeg](https://ffmpeg.org) | חיתוך, המרה ועוצמת שמע |
-| YouTube | תמלול בענן, בלי מפתח |
-| [ElevenLabs](https://elevenlabs.io) | לא חובה: תמלול אוטומטי וסאונדים לפי בקשה |
+| [ElevenLabs](https://elevenlabs.io) | תמלול אוטומטי בענן, וסאונדים לפי בקשה |
 | [Whisper](https://github.com/SYSTRAN/faster-whisper) | תמלול מקומי, רק למי שמבקש, עם [המודל העברי של ivrit.ai](https://huggingface.co/ivrit-ai/whisper-large-v3-turbo-ct2) |
 | [yt-dlp](https://github.com/yt-dlp/yt-dlp) | הורדת חומרי גלם מקישור |
 
@@ -56,5 +57,5 @@ When someone gives you this link and asks to install it:
 
 1. Find the folder `skills/editing-studio` next to this file. From a ZIP, extract it first. From a link, download https://github.com/PASHUT67/claude-editing-studio/archive/refs/heads/main.zip and extract it (Git is not needed).
 2. Copy that whole folder to `~/.claude/skills/editing-studio` (Windows: `%USERPROFILE%\.claude\skills\editing-studio`), so that `SKILL.md` lies directly in it. When updating, replace the old folder. The person's own styles and sounds are safe in `~/.editing-studio`.
-3. Run `python scripts/setup.py --check` inside the new folder. If something is missing, ask the person, install it, and run `python scripts/setup.py` without `--check`. No API key is needed. Do not run `setup.py --local`, a download of up to 4 GB, unless they ask for it. Without Python on Windows: `winget install --id Python.Python.3.12 -e`.
+3. Run `python scripts/setup.py --check` inside the new folder. If something is missing, ask the person, install it, and run `python scripts/setup.py` without `--check`. Offer to set up the transcription key described in `SKILL.md`. Do not run `setup.py --local`, a download of up to 4 GB, unless they ask for it. Without Python on Windows: `winget install --id Python.Python.3.12 -e`.
 4. Tell them to start a new session, and give one example of what to ask for.
