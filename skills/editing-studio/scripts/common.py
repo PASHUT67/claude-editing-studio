@@ -129,6 +129,23 @@ def eleven_key():
     return key.strip().strip("\"'")
 
 
+def eleven(path, data, kind, need, timeout=120):
+    """One request to ElevenLabs. Returns the raw answer."""
+    key = eleven_key()
+    if not key:
+        die(f"no ElevenLabs key. The person adds it to {ENV_FILE} as ELEVENLABS_API_KEY=... and then you run this again.")
+    base = os.environ.get("ELEVENLABS_API_URL", "https://api.elevenlabs.io").rstrip("/")
+    try:
+        with urllib.request.urlopen(urllib.request.Request(base + path, data, {"xi-api-key": key, "Content-Type": kind}), timeout=timeout) as r:
+            return r.read()
+    except urllib.error.HTTPError as e:
+        why = e.read().decode("utf-8", "replace")[:300]
+        hint = f" The key is wrong, or it has no permission for {need}." if e.code in (401, 403) else ""
+        die(f"ElevenLabs answered {e.code}.{hint} {why}")
+    except OSError as e:
+        die(f"cannot reach ElevenLabs: {e}")
+
+
 def make_sound(prompt, seconds=None, redo=False):
     """Text to sound effect. The result is kept, so the same request is paid for once."""
     body = {"text": prompt, "model_id": "eleven_text_to_sound_v3", "prompt_influence": 0.5}
@@ -137,21 +154,7 @@ def make_sound(prompt, seconds=None, redo=False):
     done = HOME / "sfx-cache" / (hashlib.sha1(json.dumps(body, sort_keys=True).encode()).hexdigest()[:14] + ".wav")
     if done.exists() and not redo:
         return done
-    key = eleven_key()
-    if not key:
-        die(f"no ElevenLabs key. The person adds it to {ENV_FILE} as ELEVENLABS_API_KEY=... and then you run this again.")
-    base = os.environ.get("ELEVENLABS_API_URL", "https://api.elevenlabs.io").rstrip("/")
-    req = urllib.request.Request(f"{base}/v1/sound-generation?output_format=mp3_44100_128", json.dumps(body).encode(),
-                                 {"xi-api-key": key, "Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=120) as r:
-            data = r.read()
-    except urllib.error.HTTPError as e:
-        why = e.read().decode("utf-8", "replace")[:300]
-        hint = " The key is wrong, or it has no permission for sound effects." if e.code in (401, 403) else ""
-        die(f"ElevenLabs answered {e.code}.{hint} {why}")
-    except urllib.error.URLError as e:
-        die(f"cannot reach ElevenLabs: {e.reason}")
+    data = eleven("/v1/sound-generation?output_format=mp3_44100_128", json.dumps(body).encode(), "application/json", "sound effects")
     done.parent.mkdir(parents=True, exist_ok=True)
     raw = done.with_suffix(".mp3")
     raw.write_bytes(data)

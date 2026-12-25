@@ -1,73 +1,118 @@
-"""Word-level transcript with Whisper, on this computer:  python transcribe.py VIDEO [--lang he]
+"""Word-level transcript:  python transcribe.py VIDEO [--lang he] [--local]
+
+With an ElevenLabs key the sound is transcribed in the cloud, with nothing to download.
+--local uses Whisper on this computer instead, after setup.py --local (up to 4 GB).
 
 Writes VIDEO.words.json. Fix wrong words there: the captions are built from that file.
 Writes VIDEO.transcript.txt too: the same by sentence, with the stretches where nobody speaks, for choosing the parts to keep.
 """
 import argparse
+import json
 import os
 import re
 import subprocess
 import sys
+import uuid
 
-from common import VENV_PY, die, tool, words_file, write_json
-
-if VENV_PY.exists() and sys.prefix == sys.base_prefix:
-    sys.exit(subprocess.run([str(VENV_PY), *sys.argv]).returncode)
-try:
-    import numpy as np
-    import ctranslate2
-    from faster_whisper import WhisperModel
-except ImportError:
-    die("Whisper is not installed. Run: python scripts/setup.py")
-
-# ivrit.ai's model is trained on Hebrew and is far better at it than the general one.
-MODELS = {"he": "ivrit-ai/whisper-large-v3-turbo-ct2"}
+from common import ENV_FILE, VENV_PY, die, eleven, eleven_key, tool, words_file, write_json
 
 ap = argparse.ArgumentParser()
 ap.add_argument("video")
 ap.add_argument("--lang", default="he", help="language code, or auto")
-ap.add_argument("--model")
-ap.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"], help="auto uses an NVIDIA card when there is one")
+ap.add_argument("--local", action="store_true", help="Whisper on this computer")
+ap.add_argument("--model", help="with --local: another Whisper model")
+ap.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"], help="with --local: auto uses an NVIDIA card when there is one")
 a = ap.parse_args()
 
-def load(device):
-    m = WhisperModel(a.model or MODELS.get(a.lang, "large-v3-turbo"), device=device,
-                     compute_type="int8" if device == "cpu" else "float16", cpu_threads=max(4, (os.cpu_count() or 4) // 2))
-    if device == "cuda":  # missing NVIDIA libraries show only when the model runs
-        list(m.transcribe(np.zeros(16000, np.float32), language="en")[0])
-    return m
+
+def sound(*form):
+    out = subprocess.run([tool("ffmpeg"), "-v", "error", "-i", a.video, "-vn", "-ac", "1", "-ar", "16000", *form, "-"], capture_output=True).stdout
+    if not out:
+        die("this file has no sound")
+    return out
 
 
-for libs in (VENV_PY.parent.parent / "Lib" / "site-packages" / "nvidia").glob("*/bin"):  # Windows: put in the venv by setup.py
-    os.environ["PATH"] = f"{libs}{os.pathsep}{os.environ['PATH']}"
-model = None
-if a.device == "cuda" or a.device == "auto" and ctranslate2.get_cuda_device_count():
+def cloud():
+    """Returns the language and the words as (text, start, end)."""
+    fields = {"model_id": "scribe_v2", "timestamps_granularity": "word", "tag_audio_events": "false"}
+    if a.lang != "auto":
+        fields["language_code"] = a.lang
+    line = uuid.uuid4().hex
+    body = b"".join(f'--{line}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in fields.items())
+    body += (f'--{line}\r\nContent-Disposition: form-data; name="file"; filename="sound.flac"\r\nContent-Type: audio/flac\r\n\r\n').encode()
+    body += sound("-f", "flac") + f"\r\n--{line}--\r\n".encode()
+    print(f"sending the sound to ElevenLabs ({len(body) / 1e6:.1f} MB)...", flush=True)
+    r = json.loads(eleven("/v1/speech-to-text", body, f"multipart/form-data; boundary={line}", "speech to text", 1800))
+    return r.get("language_code") or a.lang, [(w["text"], w["start"], w["end"]) for w in r["words"]
+                                              if w["type"] == "word" and w.get("start") is not None and w.get("end") is not None]
+
+
+def local():
+    import ctranslate2
+    import numpy as np
+    from faster_whisper import WhisperModel
+    # ivrit.ai's model is trained on Hebrew and is far better at it than the general one.
+    name = a.model or {"he": "ivrit-ai/whisper-large-v3-turbo-ct2"}.get(a.lang, "large-v3-turbo")
+
+    def load(device):
+        m = WhisperModel(name, device=device, compute_type="int8" if device == "cpu" else "float16", cpu_threads=max(4, (os.cpu_count() or 4) // 2))
+        if device == "cuda":  # missing NVIDIA libraries show only when the model runs
+            list(m.transcribe(np.zeros(16000, np.float32), language="en")[0])
+        return m
+
+    for libs in (VENV_PY.parent.parent / "Lib" / "site-packages" / "nvidia").glob("*/bin"):  # Windows: put in the venv by setup.py
+        os.environ["PATH"] = f"{libs}{os.pathsep}{os.environ['PATH']}"
+    model = None
+    if a.device == "cuda" or a.device == "auto" and ctranslate2.get_cuda_device_count():
+        try:
+            model = load("cuda")
+            print("using the NVIDIA card", flush=True)
+        except Exception as e:
+            if a.device == "cuda":
+                die(f"cannot use the NVIDIA card: {e}")
+            print(f"the NVIDIA card cannot be used ({e}), using the processor", flush=True)
+    model = model or load("cpu")
+    # FFmpeg decodes the sound: the decoder inside faster-whisper breaks with newer PyAV versions.
+    segments, info = model.transcribe(np.frombuffer(sound("-f", "f32le"), np.float32), language=None if a.lang == "auto" else a.lang,
+                                      word_timestamps=True, vad_filter=True, condition_on_previous_text=False)
+    words = []
+    for s in segments:
+        words += [(w.word, w.start, w.end) for w in s.words or []]
+        print(f"{s.end:.0f}s done", flush=True)
+    return info.language, words
+
+
+if a.local:
+    if VENV_PY.exists() and sys.prefix == sys.base_prefix:
+        sys.exit(subprocess.run([str(VENV_PY), *sys.argv]).returncode)
     try:
-        model = load("cuda")
-        print("using the NVIDIA card", flush=True)
-    except Exception as e:
-        if a.device == "cuda":
-            die(f"cannot use the NVIDIA card: {e}")
-        print(f"the NVIDIA card cannot be used ({e}), using the processor", flush=True)
-if not model:
-    model = load("cpu")
-# FFmpeg decodes the sound: the decoder inside faster-whisper breaks with newer PyAV versions.
-audio = subprocess.run([tool("ffmpeg"), "-v", "error", "-i", a.video, "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
-                       capture_output=True).stdout
-if not audio:
-    die("this file has no sound")
-segments, info = model.transcribe(np.frombuffer(audio, np.float32), language=None if a.lang == "auto" else a.lang,
-                                  word_timestamps=True, vad_filter=True, condition_on_previous_text=False)
-words, text, last = [], [], 0
-for s in segments:
-    for w in s.words or []:
-        words.append({"text": re.sub(r"([^\d\s])\1{3,}", r"\1\1\1", w.word.strip()), "start": round(w.start, 3), "end": round(w.end, 3), "speaker": 1})
-    if s.start - last > 3:
-        text.append(f"        ... {s.start - last:.0f} seconds without speech, {last:.1f}-{s.start:.1f}. Look at the picture there.")
-    text.append(f"{s.start:.2f}-{s.end:.2f}  {s.text.strip()}")
-    last = s.end
-    print(text[-1], flush=True)
+        import faster_whisper  # noqa: F401
+    except ImportError:
+        die("Whisper is not installed. If the person wants it on this computer (up to 4 GB): python scripts/setup.py --local")
+    lang, found = local()
+elif eleven_key():
+    lang, found = cloud()
+else:  # never start a big download on our own
+    die(f"nothing to transcribe with. The person puts an ElevenLabs key in {ENV_FILE} themselves (no download). "
+        "Only if they do not want a key: Whisper on this computer, with setup.py --local (up to 4 GB) and then --local here.")
+
+words = [{"text": re.sub(r"([^\d\s])\1{3,}", r"\1\1\1", t.strip()), "start": round(s, 3), "end": round(e, 3), "speaker": 1}
+         for t, s, e in found if t.strip()]
+lines = []
+for w in words:
+    g = lines[-1] if lines else None
+    if not g or w["start"] - g[-1]["end"] > 1 or g[-1]["text"][-1] in ".?!" or w["end"] - g[0]["start"] > 15:
+        lines.append([w])
+    else:
+        g.append(w)
+text, last = [], 0
+for g in lines:
+    if g[0]["start"] - last > 3:
+        text.append(f"        ... {g[0]['start'] - last:.0f} seconds without speech, {last:.1f}-{g[0]['start']:.1f}. Look at the picture there.")
+    last = g[-1]["end"]
+    text.append(f"{g[0]['start']:.2f}-{last:.2f}  {' '.join(w['text'] for w in g)}")
 out = words_file(a.video)
-write_json(out, {"language": info.language, "words": [w for w in words if w["text"]]})
+write_json(out, {"language": lang, "words": words})
 out.with_name(out.name.replace(".words.json", ".transcript.txt")).write_text("\n".join(text) + "\n", encoding="utf-8")
+print("\n".join(text))
 print(f"\n{len(words)} words -> {out}")
