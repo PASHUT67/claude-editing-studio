@@ -40,7 +40,8 @@ def status():
     has = lambda m: VENV_PY.exists() and subprocess.run([str(VENV_PY), "-c", f"import {m}"], capture_output=True).returncode == 0
     numpy, whisper, key = has("numpy"), has("faster_whisper"), bool(eleven_key())
     print(f"{'ok     ' if numpy else 'MISSING'} Python environment")
-    print("ok      transcription: " + ("ElevenLabs" if key else "YouTube's automatic captions, no key needed"))
+    print("ok      transcription: ElevenLabs" if key else "ok      transcription: Whisper on this computer, with --local" if whisper else
+          f"optional transcription: a free ElevenLabs key in {ENV_FILE} makes it automatic")
     return missing, engine, numpy, whisper
 
 

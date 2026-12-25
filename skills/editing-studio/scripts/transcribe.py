@@ -1,9 +1,6 @@
-"""Word-level transcript, made in the cloud:  python transcribe.py VIDEO [--youtube LINK] [--lang he]
+"""Word-level transcript:  python transcribe.py VIDEO [--lang he]
 
-No key: YouTube's automatic captions. Without --youtube this writes VIDEO.upload.mp4, a small file with only the sound.
-The person uploads it to their channel as Unlisted, and you run this again with --youtube LINK.
-If the same video is already on YouTube, its link works right away.
-With an ElevenLabs key in the .env file: automatic, no upload.
+With an ElevenLabs key in the .env file this runs by itself in the cloud.
 --local: Whisper on this computer, after setup.py --local (up to 4 GB). Only if the person asks for it.
 
 Writes VIDEO.words.json. Fix wrong words there: the captions are built from that file.
@@ -15,16 +12,13 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 import uuid
-from pathlib import Path
 
-from common import VENV_PY, die, eleven, eleven_key, probe, run, tool, words_file, write_json
+from common import ENV_FILE, VENV_PY, die, eleven, eleven_key, tool, words_file, write_json
 
 ap = argparse.ArgumentParser()
 ap.add_argument("video")
 ap.add_argument("--lang", default="he", help="language code, or auto")
-ap.add_argument("--youtube", metavar="LINK", help="this same recording on YouTube")
 ap.add_argument("--local", action="store_true", help="Whisper on this computer")
 ap.add_argument("--model", help="with --local: another Whisper model")
 ap.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"], help="with --local: auto uses an NVIDIA card when there is one")
@@ -36,32 +30,6 @@ def sound(*form):
     if not out:
         die("this file has no sound")
     return out
-
-
-def youtube():
-    """YouTube's automatic captions carry the start of every word."""
-    codes = ["iw", "he"] if a.lang in ("he", "iw") else [a.lang] if a.lang != "auto" else [".*"]
-    want = ",".join([f"{c}-orig" for c in codes] + ([] if a.lang == "auto" else codes))
-    with tempfile.TemporaryDirectory() as tmp:
-        r = subprocess.run([tool("yt-dlp"), "--no-playlist", "--no-warnings", "-q", "--js-runtimes", "node", "--no-simulate", "--skip-download",
-                            "--print", "duration", "--write-auto-subs", "--sub-langs", want, "--sub-format", "json3",
-                            "-P", tmp, "-o", "c.%(ext)s", "--", a.youtube], capture_output=True, text=True, encoding="utf-8", errors="replace")
-        found = sorted(Path(tmp).glob("c.*.json3"), key=lambda p: "-orig" not in p.name)
-        if r.returncode and not found:
-            die(f"cannot read that link. The video must be Unlisted or Public, not Private. {r.stderr.strip()[-300:]}")
-        there, here = float((r.stdout.split() or ["0"])[0].replace("NA", "0")), probe(a.video)["duration"]
-        if there and abs(there - here) > 2:
-            die(f"that is another video: {there:.0f} seconds on YouTube, {here:.0f} here. The times would be wrong.")
-        if not found:
-            die("YouTube has no automatic captions for it yet. They appear some time after the upload, later for a long recording. "
-                "Try again in 10 minutes. If they never come, check that the video's language is set to the spoken one.")
-        events = json.loads(found[0].read_text(encoding="utf-8"))["events"]
-        lang = found[0].name.split(".")[1].replace("-orig", "").replace("iw", "he")
-    said = sorted((round((e["tStartMs"] + s.get("tOffsetMs", 0)) / 1000, 3), s["utf8"].replace(">>", "").strip()) for e in events for s in e.get("segs", []))
-    said = [(t, x) for t, x in said if x and not re.fullmatch(r"\[.*\]|♪+", x)]
-    ends = [t for t, _ in said[1:]] + [here]
-    # YouTube gives no word ends. This length per letter fits what was measured on real speech.
-    return lang, [(x, t, min(n, t + 0.15 + 0.08 * len(re.sub(r"\W", "", x)))) for (t, x), n in zip(said, ends)]
 
 
 def cloud():
@@ -114,9 +82,7 @@ def local():
     return info.language, words
 
 
-if a.youtube:
-    lang, found = youtube()
-elif a.local:
+if a.local:
     if VENV_PY.exists() and sys.prefix == sys.base_prefix:
         sys.exit(subprocess.run([str(VENV_PY), *sys.argv]).returncode)
     try:
@@ -127,15 +93,11 @@ elif a.local:
 elif eleven_key():
     lang, found = cloud()
 else:  # never start a big download on our own
-    info = probe(a.video)
-    if not info['audio']:
-        die('this file has no sound')
-    up = Path(a.video + ".upload.mp4")
-    run([tool("ffmpeg"), "-v", "error", "-y", "-i", a.video, "-f", "lavfi", "-i", "color=black:s=640x360:r=5", "-map", "0:a:0", "-map", "1:v",
-         "-c:v", "libx264", "-preset", "ultrafast", "-tune", "stillimage", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-t", f"{info['duration']:.3f}", up])
-    print(f"wrote {up.resolve()} ({up.stat().st_size / 1e6:.0f} MB, black picture, only the sound)")
-    sys.exit("NEXT: the person uploads that file at https://studio.youtube.com as Unlisted, with the spoken language set, and sends you the link. "
-             f"Then: python transcribe.py {a.video} --youtube LINK. After that they can delete the upload.")
+    sys.exit(f"""error: no transcription is set up. Take the first of these that fits:
+1. A transcript, a subtitle file or a transcription tool or connector you already have: write {words_file(a.video)} yourself, as
+   {{"language": "he", "words": [{{"text": "...", "start": 0.12, "end": 0.4, "speaker": 1}}]}} with times in seconds.
+2. A free ElevenLabs key, once. The person pastes it into {ENV_FILE} and from then on this is automatic.
+3. Whisper on this computer, only if they choose it: setup.py --local (up to 4 GB), then --local here.""")
 
 words = [{"text": re.sub(r"([^\d\s])\1{3,}", r"\1\1\1", t.strip()), "start": round(s, 3), "end": round(e, 3), "speaker": 1}
          for t, s, e in found if t.strip()]
