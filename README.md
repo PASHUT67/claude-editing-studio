@@ -57,5 +57,6 @@ When someone gives you this link and asks to install it:
 
 1. Find the folder `skills/editing-studio` next to this file. From a ZIP, extract it first. From a link, download https://github.com/PASHUT67/claude-editing-studio/archive/refs/heads/main.zip and extract it (Git is not needed).
 2. Copy that whole folder to `~/.claude/skills/editing-studio` (Windows: `%USERPROFILE%\.claude\skills\editing-studio`), so that `SKILL.md` lies directly in it. When updating, replace the old folder. The person's own styles and sounds are safe in `~/.editing-studio`.
-3. Run `python scripts/setup.py --check` inside the new folder. If something is missing, ask the person, install it, and run `python scripts/setup.py` without `--check`. Offer to set up the transcription key described in `SKILL.md`. Do not run `setup.py --local`, a download of up to 4 GB, unless they ask for it. Without Python on Windows: `winget install --id Python.Python.3.12 -e`.
-4. Tell them to start a new session, and give one example of what to ask for.
+3. Run `python scripts/setup.py --check` inside the new folder. If something is missing, ask the person, install it, and run `python scripts/setup.py` without `--check`. Do not run `setup.py --local`, a download of up to 4 GB, unless they ask for it. Without Python on Windows: `winget install --id Python.Python.3.12 -e`.
+4. Explain the free ElevenLabs key for the captions and help them set it, exactly as `SKILL.md` describes under "The captions need a free key, once".
+5. Tell them to start a new session, and give one example of what to ask for.
