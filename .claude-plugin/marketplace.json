@@ -1,0 +1,11 @@
+{
+  "name": "editing-studio",
+  "owner": {"name": "PASHUT67"},
+  "plugins": [
+    {
+      "name": "editing-studio",
+      "source": "./",
+      "description": "Teaches Claude to edit Shorts and After Effects-like gaming edits, with Hebrew captions."
+    }
+  ]
+}

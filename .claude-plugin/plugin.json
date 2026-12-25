@@ -1,0 +1,5 @@
+{
+  "name": "editing-studio",
+  "version": "0.1.0",
+  "description": "Teaches Claude to edit Shorts and After Effects-like gaming edits, with Hebrew captions. Built on Remotion, Hyperframes, FFmpeg, Whisper and yt-dlp."
+}
