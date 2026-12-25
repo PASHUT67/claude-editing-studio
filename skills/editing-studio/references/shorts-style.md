@@ -47,7 +47,7 @@ Twenty minutes of raw footage become 30 to 60 seconds. The choice of parts is mo
 - **The first reaction after a bite** is worth more than any description. Keep the short silence before it, up to about a second.
 - **End with the verdict**: a score, a yes or no, or the price, and then the call to action.
 - Captions must not cover the food or the mouth. Move them for the whole video with `captionStyle.y`.
-- Dish and restaurant names are what Whisper gets wrong most. Check each one, and ask the person if you are not sure.
+- Dish and restaurant names are what the transcription gets wrong most. Check each one, and ask the person if you are not sure.
 
 ## Length
 
