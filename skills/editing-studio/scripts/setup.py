@@ -2,7 +2,7 @@
 
   python setup.py --check   only report
   python setup.py           install the engine
-  python setup.py --local   also install Whisper, to transcribe on this computer without a key (up to 4 GB)
+  python setup.py --local   also install Whisper, to transcribe on this computer (up to 4 GB)
 """
 import argparse
 import os
@@ -40,9 +40,8 @@ def status():
     has = lambda m: VENV_PY.exists() and subprocess.run([str(VENV_PY), "-c", f"import {m}"], capture_output=True).returncode == 0
     numpy, whisper, key = has("numpy"), has("faster_whisper"), bool(eleven_key())
     print(f"{'ok     ' if numpy else 'MISSING'} Python environment")
-    print(f"{'ok     ' if key or whisper else 'MISSING'} transcription: " + ("ElevenLabs" if key else "Whisper on this computer" if whisper else
-          f"needs an ElevenLabs key in {ENV_FILE}, or setup.py --local"))
-    return missing, engine, numpy, whisper, key
+    print("ok      transcription: " + ("ElevenLabs" if key else "YouTube's automatic captions, no key needed"))
+    return missing, engine, numpy, whisper
 
 
 ap = argparse.ArgumentParser()
@@ -50,13 +49,13 @@ ap.add_argument("--check", action="store_true")
 ap.add_argument("--local", action="store_true")
 args = ap.parse_args()
 
-missing, engine, numpy, whisper, key = status()
+missing, engine, numpy, whisper = status()
 if missing:
     print("\nInstall these first, open a new terminal, and run setup again:")
     for cmd in missing:
         print("  " + cmd)
 if args.check or missing:
-    sys.exit(0 if not missing and engine and numpy and (key or whisper) else 2)
+    sys.exit(0 if not missing and engine and numpy else 2)
 
 if not engine:
     run([shutil.which("npm"), "install", "--no-audit", "--no-fund"], cwd=ENGINE)
@@ -72,10 +71,6 @@ if args.local and not whisper:
 if not ENV_FILE.exists():
     HOME.mkdir(exist_ok=True)
     ENV_FILE.write_text("ELEVENLABS_API_KEY=\n", encoding="utf-8")
-if key or whisper or args.local:
-    print("\nReady.")
-else:
-    print(f"\nAlmost ready. For captions the person puts an ElevenLabs key in {ENV_FILE}, after ELEVENLABS_API_KEY=")
-    print("Keys: https://elevenlabs.io/app/settings/api-keys (permissions: Speech to Text, and Sound Effects for making sounds)")
+print("\nReady.")
 if args.local and not whisper:
     print("The first transcription downloads a speech model of about 1.6 GB, once.")
